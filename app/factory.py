@@ -22,7 +22,7 @@ def seed_admin(session_factory, settings: Settings) -> None:
         if db.scalar(select(func.count()).select_from(User)):
             return
         senha = settings.admin_password
-        gerada = senha is None
+        gerada = not senha  # ADMIN_PASSWORD="" (comum no compose) conta como não definida
         senha = senha or secrets.token_urlsafe(12)
         db.add(
             User(

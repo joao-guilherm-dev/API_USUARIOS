@@ -1,8 +1,10 @@
 import json
 import logging
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.factory import create_app
 from app.logging_config import JsonFormatter
 from tests.conftest import login
 
@@ -64,8 +66,6 @@ def test_json_formatter_outputs_valid_json_with_fields():
 
 
 def test_production_requires_strong_secret():
-    import pytest
-
     from app.config import Settings
 
     with pytest.raises(ValueError):
@@ -74,3 +74,12 @@ def test_production_requires_strong_secret():
         Settings(_env_file=None, environment="production", secret_key="curta")
     ok = Settings(_env_file=None, environment="production", secret_key="x" * 40)
     assert ok.is_production
+
+
+@pytest.mark.parametrize("vazia", [None, ""])
+def test_generated_admin_password_is_shown(settings, vazia, capsys):
+    """ADMIN_PASSWORD="" (o que o docker-compose envia) também mostra a senha gerada."""
+    app = create_app(settings.model_copy(update={"admin_password": vazia}))
+    with TestClient(app):
+        assert "Senha gerada:" in capsys.readouterr().out
+    app.state.engine.dispose()
